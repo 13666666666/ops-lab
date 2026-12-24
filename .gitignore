@@ -1,0 +1,8 @@
+# Vagrant 本地状态目录（每台机器不同，不入库）
+.vagrant/
+
+# 临时文件
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
