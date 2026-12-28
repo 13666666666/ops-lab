@@ -70,6 +70,19 @@
 | 【巡检管道】按IP统计异常请求 | `grep -v " 200 " 文件 \| awk '{c[$1]++} END {for(i in c) print i,c[i]}' \| sort -k2 -rn` | grep筛行→awk聚合→sort排序，排最前的优先查 |
 | 按第2列排序 | `sort -k2 -rn` | **坑**：直接 `sort -rn` 会拿行首的 IP 前缀数字（192/172/10）排序而不是次数！-k2 指定按第2列 |
 
+## 磁盘与挂载（阶段 1）
+
+| 想干什么 | 命令 | 备注 |
+|---|---|---|
+| 看磁盘/分区/挂载树 | `lsblk` | sda/sdb 是盘，TYPE=lvm 是逻辑卷，MOUNTPOINTS 空的=没挂载 |
+| 看文件系统类型和UUID | `lsblk -f` / `sudo blkid /dev/sdb1` | fstab 必须用 UUID，设备名可能变 |
+| 交互式分区 | `sudo fdisk /dev/sdb` | n新建 p主分区 1号 回车×2 w写入；完成后出现 sdb1 |
+| 格式化 | `sudo mkfs.ext4 /dev/sdb1` | **顺序死规定：分区→格式化→挂载**；跳过格式化直接 mount 报 bad superblock |
+| 临时挂载 | `sudo mount /dev/sdb1 /data` | 重启即失效 |
+| 写开机自动挂载 | `echo 'UUID=xxx /data ext4 defaults 0 2' \| sudo tee -a /etc/fstab` | 写错 fstab 会导致开机卡死，必须先验证再重启 |
+| 安全验证 fstab | `sudo umount /data && sudo mount -a && df -h /data` | mount -a 模拟开机挂载，不用重启；findmnt --verify 做官方校验 |
+| 看空间 | `df -h /data` | inode 概念：每个文件占一个，文件数上限 |
+
 ## 排障与习惯
 
 | 场景 | 要点 |
