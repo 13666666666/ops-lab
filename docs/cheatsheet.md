@@ -67,7 +67,8 @@
 | 截取行 | `sed -n '5,10p' 文件` | -n 关闭默认输出，p 才打印 |
 | 删除匹配行 | `sed '/ 200 /d' 文件` | 同样只改显示 |
 | 真改文件 | `cp 文件 文件.bak && sed -i 's/旧/新/' 文件` | -i 前必备份，diff 核对 |
-| 【巡检管道】按IP统计异常请求 | `grep -v " 200 " 文件 \| awk '{c[$1]++} END {for(i in c) print i,c[i]}' \| sort -rn` | grep筛行→awk聚合→sort排序，排最前的优先查 |
+| 【巡检管道】按IP统计异常请求 | `grep -v " 200 " 文件 \| awk '{c[$1]++} END {for(i in c) print i,c[i]}' \| sort -k2 -rn` | grep筛行→awk聚合→sort排序，排最前的优先查 |
+| 按第2列排序 | `sort -k2 -rn` | **坑**：直接 `sort -rn` 会拿行首的 IP 前缀数字（192/172/10）排序而不是次数！-k2 指定按第2列 |
 
 ## 排障与习惯
 
