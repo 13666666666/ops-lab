@@ -83,6 +83,22 @@
 | 安全验证 fstab | `sudo umount /data && sudo mount -a && df -h /data` | mount -a 模拟开机挂载，不用重启；findmnt --verify 做官方校验 |
 | 看空间 | `df -h /data` | inode 概念：每个文件占一个，文件数上限 |
 
+## systemd 服务管理（阶段 1）
+
+| 想干什么 | 命令 | 备注 |
+|---|---|---|
+| 看服务体检报告 | `systemctl status 服务名` | Loaded(enabled=自启) / Active(活着?) / Main PID / CGroup 进程树 |
+| 只问活着吗 | `systemctl is-active 服务名` | 脚本里判断服务状态的轻量方式 |
+| 列出运行中的服务 | `systemctl list-units --type=service --state=running` | 现代排障第一步先看谁在跑 |
+| 造服务三件套 | 脚本 → /etc/systemd/system/xxx.service → daemon-reload → enable --now | enable=建符号链接进 target.wants/，--now=顺便启动 |
+| 改了 unit 文件 | `sudo systemctl daemon-reload` | 不重载 systemd 用的还是内存旧配置 |
+| 启动/停止/重启 | `systemctl start/stop/restart 服务名` | stop 会把 CGroup 里全部子进程干净收掉 |
+| 看服务日志 | `sudo journalctl -u 服务名 -n 10 --no-pager` | -f 实时跟踪；排障第二件套 |
+| 自愈重启语义 | `Restart=on-failure` | **坑**：SIGTERM/INT/HUP/PIPE 算"体面死亡"不触发重启；SIGKILL 才算意外会拉起。要永远活着用 Restart=always |
+| 服务杀不死？ | `sudo kill -9 主PID` | 普通用户 kill root 的进程报 Operation not permitted；只杀 Main PID 才是杀服务，杀 sleep 子进程服务无恙 |
+
+**unit 文件三段结构**：[Unit] 描述+依赖（After=network.target）→ [Service] 启动方式（ExecStart/Restart）→ [Install] 装到哪（WantedBy=multi-user.target）
+
 ## 排障与习惯
 
 | 场景 | 要点 |
