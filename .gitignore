@@ -1,6 +1,11 @@
 # Vagrant 本地状态目录（每台机器不同，不入库）
 .vagrant/
 
+# 虚拟磁盘及其锁文件（二进制大文件，由 Vagrantfile 定义而非入库）
+*.vmdk
+*.vmdk.lck/
+disk2.vmdk.lck/
+
 # 临时文件
 *.log
 *.tmp
