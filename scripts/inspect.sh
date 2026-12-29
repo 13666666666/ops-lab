@@ -8,7 +8,7 @@ SERVICES="nginx backend cron"
 echo "===== 巡检 $(date '+%F %T') ====="
 
 echo "--- 磁盘 ---"
-df -hP | grep -vE 'tmpfs|udev|loop' | tail -n +2 | while read -r fs size used avail pct mount; do
+df -hP | grep -vE 'tmpfs|udev|loop|vagrant-mounts' | tail -n +2 | while read -r fs size used avail pct mount; do
     num=${pct%\%}                                # 去掉百分号，留下数字
     if [ "$num" -ge "$THRESH_DISK" ]; then
         echo "  [警告] $mount 使用率 $num%"
