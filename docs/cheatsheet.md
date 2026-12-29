@@ -111,8 +111,22 @@
 | 配置反向代理 | `proxy_pass http://127.0.0.1:8080;` + 三行 proxy_set_header | X-Real-IP/X-Forwarded-For 把真实访客 IP 捎给后端，多级代理取真实 IP 的标准答案 |
 | 实时看日志 | `tail -f /var/log/nginx/access.log` | -f 跟随；favicon.ico 404 是正常噪音 |
 | 统计访客 | `awk '{print $1, $9}' access.log \| sort \| uniq -c` | uniq -c 只对相邻行去重，sort 必须在前 |
+| 配负载均衡池 | `upstream 池名 { server 127.0.0.1:8080; server 127.0.0.1:8081; }` + `proxy_pass http://池名;` | 默认 round-robin 轮询；同一份代码跑两个实例=两个 systemd 服务(端口不同) |
+| 节点挂了会怎样 | 无需配置，Nginx 自动摘除 | 连接失败→标记节点→请求自动重试到健康节点(用户无感)；max_fails/fail_timeout 控制标记策略；恢复后自动回归 |
+| 单后端 vs 多后端 | 单个挂=502，多个挂一个=无感 | 502 和无感知的差别就是"有没有冗余"——单点是事故，冗余是自愈 |
 
 **Nginx 架构**：1 master(root，读配置管 worker) + N worker(www-data，N=CPU核数，真正处理请求) —— 权限最小化 + 热加载
+
+## 日志轮转 logrotate（阶段 2）
+
+| 想干什么 | 命令 | 备注 |
+|---|---|---|
+| 看现有轮转配置 | `cat /etc/logrotate.d/nginx` | daily/rotate 14/compress/missingok/notifempty；postrotate 里 kill -USR1 是灵魂 |
+| 干跑预览 | `sudo logrotate -d 配置文件` | 只打印打算做的事不真做，高危操作先看剧本 |
+| 强制轮转一次 | `sudo logrotate -f 配置文件` | 轮转后 ls 看产物：access.log.1 + 新空日志 |
+| 验证轮转后还在写 | `curl localhost` 后 `tail access.log` | 新请求进新日志 = postrotate 的 USR1 生效 |
+
+**USR1 的作用**：Nginx 会一直往旧文件描述符写，必须发 USR1 让它重开日志文件，否则轮转了它还写进改名后的旧文件。`delaycompress` = 最近一份旧日志先不压缩，方便直接排查。
 
 ## Shell 脚本与定时任务（阶段 2）
 
