@@ -114,6 +114,19 @@
 
 **Nginx 架构**：1 master(root，读配置管 worker) + N worker(www-data，N=CPU核数，真正处理请求) —— 权限最小化 + 热加载
 
+## Shell 脚本与定时任务（阶段 2）
+
+| 想干什么 | 命令 | 备注 |
+|---|---|---|
+| 打包目录 | `tar -czf 目标.tar.gz 目录1 目录2` | "Removing leading '/'" 提示无害（解包时不覆盖绝对路径）|
+| 保留最近 N 份 | `ls -1t 目录/backup-*.tar.gz \| tail -n +$((N+1)) \| xargs -r rm -v` | tail -n +8 = 从第8行开始取；**文件总数必须 > N 才会触发删除**；-r = 空输入不执行 |
+| 造假数据测试 | `touch -d "10 days ago" 文件` | 不敢测的清理逻辑等于没写 |
+| 写 crontab | `echo "0 2 * * * 命令 >> /var/log/xx.log 2>&1" \| sudo crontab -` | **crontab - 是整体替换**，喂空输入=清空全部任务（事故教训）；追加用 `(sudo crontab -l; echo 行) \| sudo crontab -`，读写同身份 |
+| crontab 五字段 | `分 时 日 月 周` | 0 2 * * * = 每天 02:00；* * * * * = 每分钟 |
+| 验证 cron 触发 | 临时改 `* * * * *` → sleep 70 → tail 日志 → 改回 | 不用真等到凌晨；**定时任务必须重定向留痕**，cron 没有屏幕，输出不收就丢 |
+| 脚本防呆 | `set -u` 开头 | 用到未定义变量立刻报错，避免静默跑歪 |
+| 用到哪个盘 | 备份放 `/data/backup` | 数据盘和系统盘分离，重装系统备份还在 |
+
 ## 排障与习惯
 
 | 场景 | 要点 |
