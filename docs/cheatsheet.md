@@ -99,6 +99,21 @@
 
 **unit 文件三段结构**：[Unit] 描述+依赖（After=network.target）→ [Service] 启动方式（ExecStart/Restart）→ [Install] 装到哪（WantedBy=multi-user.target）
 
+## Nginx 与反向代理（阶段 2）
+
+| 想干什么 | 命令 | 备注 |
+|---|---|---|
+| 安装 | `sudo apt update && sudo apt install nginx -y` | update 只刷新软件索引不升级；install 才装 |
+| 验证监听 | `sudo ss -tlnp \| grep :80` | 不加 sudo 看不到进程名；0.0.0.0=IPv4所有网卡，[::]=IPv6 |
+| 改配置 | `/etc/nginx/sites-available/default`（sites-enabled 里是指向它的软链） | available 放配置、enabled 放链接，声明与生效分离 |
+| 改后必查 | `sudo nginx -t` | 语法检查，相当于 fstab 的 mount -a，不通过绝不全 reload |
+| 平滑生效 | `sudo systemctl reload nginx` | master 重读配置新老 worker 平滑交接零中断；restart 会断流，日常用 reload |
+| 配置反向代理 | `proxy_pass http://127.0.0.1:8080;` + 三行 proxy_set_header | X-Real-IP/X-Forwarded-For 把真实访客 IP 捎给后端，多级代理取真实 IP 的标准答案 |
+| 实时看日志 | `tail -f /var/log/nginx/access.log` | -f 跟随；favicon.ico 404 是正常噪音 |
+| 统计访客 | `awk '{print $1, $9}' access.log \| sort \| uniq -c` | uniq -c 只对相邻行去重，sort 必须在前 |
+
+**Nginx 架构**：1 master(root，读配置管 worker) + N worker(www-data，N=CPU核数，真正处理请求) —— 权限最小化 + 热加载
+
 ## 排障与习惯
 
 | 场景 | 要点 |
